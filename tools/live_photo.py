@@ -7,7 +7,7 @@ Output: NAME.JPG (or .HEIC) + NAME.MOV, a matched pair, plus optional NAME.zip.
 
 What it writes (all byte-level, no Apple tools needed):
   Photo  : Exif MakerNote "Apple iOS", tag 17 = ContentIdentifier (UUID)
-  Movie  : 8-bit HEVC (hvc1), long side <= 1920, <= 5 s, constant fps, no B-frames
+  Movie  : 8-bit HEVC (hvc1), long side <= 1920, <= 3 s, constant fps, no B-frames
            moov/meta  com.apple.quicktime.content.identifier = same UUID
            timed metadata track 1 (mebx): com.apple.quicktime.live-photo-info,
              one 144-byte camera record per video frame
