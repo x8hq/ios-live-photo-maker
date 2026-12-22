@@ -8,7 +8,7 @@ mkdir -p "$APP"
 SDK_VERSION=$(xcrun --sdk iphoneos --show-sdk-version)
 xcrun --sdk iphoneos swiftc -parse-as-library -swift-version 5 -O \
     -target arm64-apple-ios16.0 \
-    -o "$APP/$NAME" Sources/*.swift
+    -o "$APP/$NAME" Sources/*/*.swift
 cp Info.plist "$APP/Info.plist"
 cp Fonts/* "$APP/"
 xcrun actool Assets.xcassets --compile "$APP" --platform iphoneos \

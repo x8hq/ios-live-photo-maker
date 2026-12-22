@@ -1,78 +1,14 @@
-import SwiftUI
+import AVKit
 import Photos
 import PhotosUI
-import AVKit
+import SwiftUI
 import UniformTypeIdentifiers
-
-@main
-struct live_pair_app: App {
-    var body: some Scene {
-        WindowGroup { main_view() }
-    }
-}
-
-enum palette {
-    static let bg = _00010_color(0x0E0C08)
-    static let card = _00010_color(0x17130C)
-    static let line = _00010_color(0x3A2F18)
-    static let gold = _00010_color(0xD9B45A)
-    static let gold_dim = _00010_color(0x8A6A1F)
-    static let text = _00010_color(0xEDE4CF)
-    static let muted = _00010_color(0x9C8D6C)
-    static let red = _00010_color(0xC8553D)
-}
-
-func _00010_color(_ hex: UInt32) -> Color {
-    Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
-}
-
-func _00011_mono(_ size: CGFloat) -> Font { .custom("SpaceMono-Regular", size: size) }
-func _00012_mono_bold(_ size: CGFloat) -> Font { .custom("SpaceMono-Bold", size: size) }
-func _00013_icon(_ size: CGFloat) -> Font { .custom("FontAwesome6Free-Solid", size: size) }
-
-enum glyph {
-    static let link = "\u{f0c1}"
-    static let folder = "\u{f07c}"
-    static let check = "\u{f00c}"
-    static let xmark = "\u{f00d}"
-    static let warn = "\u{f06a}"
-    static let spin = "\u{f1ce}"
-    static let image = "\u{f03e}"
-    static let film = "\u{f008}"
-    static let bolt = "\u{f0e7}"
-    static let photos = "\u{f302}"
-}
 
 struct log_entry: Identifiable {
     let id = UUID()
     let ok: Bool
     let title: String
     let detail: String
-}
-
-struct spinner_view: View {
-    @State private var turning = false
-    var body: some View {
-        Text(glyph.spin)
-            .font(_00013_icon(16))
-            .rotationEffect(.degrees(turning ? 360 : 0))
-            .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: turning)
-            .onAppear { turning = true }
-    }
-}
-
-struct picked_movie: Transferable {
-    let url: URL
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(contentType: .movie) { movie in
-            SentTransferredFile(movie.url)
-        } importing: { received in
-            let ext = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension
-            let dst = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + ext)
-            try FileManager.default.copyItem(at: received.file, to: dst)
-            return picked_movie(url: dst)
-        }
-    }
 }
 
 enum app_tab {
