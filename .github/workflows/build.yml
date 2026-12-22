@@ -6,7 +6,7 @@ on:
     inputs:
       runner:
         description: macOS runner label
-        default: macos-26-intel
+        default: macos-26
 
 permissions:
   actions: write
@@ -20,4 +20,4 @@ jobs:
     # Same commit as the submodule Kit.
     uses: x8hq/ios-app-kit/.github/workflows/build.yml@bfb8354691210d7691b463b486a63cd91b964dfe
     with:
-      runner: ${{ inputs.runner || 'macos-26-intel' }}
+      runner: ${{ inputs.runner || 'macos-26' }}
