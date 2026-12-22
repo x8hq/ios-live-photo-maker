@@ -1,65 +1,23 @@
 name: build
+
 on:
   push:
   workflow_dispatch:
     inputs:
       runner:
-        description: macos runner label
+        description: macOS runner label
         default: macos-26-intel
+
 permissions:
+  actions: write
   contents: read
+
 concurrency:
   group: build-${{ github.ref }}
+
 jobs:
-  ipa:
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
-    steps:
-      - name: get code
-        run: |
-          curl -sSfL -H "Authorization: Bearer ${{ github.token }}" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.ref_name }}" | tar xz --strip-components=1
-          ls -la
-      - name: build
-        run: sh build.sh
-      - uses: actions/upload-artifact@v4
-        env:
-          NODE_OPTIONS: --no-deprecation
-        with:
-          name: ios-live-photo-maker-ipa
-          path: build/ios-live-photo-maker.ipa
-          if-no-files-found: error
-  cleanup:
-    needs: ipa
-    if: github.ref_name == github.event.repository.default_branch
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - name: delete old ipa files
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NAME: ios-live-photo-maker-ipa
-        shell: python
-        run: |
-          import json, os, subprocess
-
-          def old_files(files, run, branch):
-              """Return the ids of the ipa files older than the one of this run; files of other branches stay."""
-              new = max((f["id"] for f in files if f["run"] == run), default=None)
-              if new is None:
-                  raise SystemExit("The new ipa is not there, nothing is deleted.")
-              return [f["id"] for f in files if f["id"] < new and f["branch"] in (None, branch)]
-
-          def gh(*args):
-              return subprocess.run(["gh", "api", *args], check=True, stdout=subprocess.PIPE, text=True).stdout
-
-          def main():
-              path = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts"
-              pick = ".artifacts[] | {id, run: .workflow_run.id, branch: .workflow_run.head_branch} | tojson"
-              lines = gh("--paginate", f"{path}?per_page=100&name={os.environ['NAME']}", "--jq", pick)
-              files = [json.loads(line) for line in lines.splitlines()]
-              for number in old_files(files, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_REF_NAME"]):
-                  gh("-X", "DELETE", f"{path}/{number}")
-                  print("deleted ipa", number, flush=True)
-
-          if __name__ == "__main__":
-              main()
+  build:
+    # Same commit as the submodule Kit.
+    uses: x8hq/ios-app-kit/.github/workflows/build.yml@bfb8354691210d7691b463b486a63cd91b964dfe
+    with:
+      runner: ${{ inputs.runner || 'macos-26-intel' }}
