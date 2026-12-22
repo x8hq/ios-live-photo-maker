@@ -269,7 +269,7 @@ struct main_view: View {
         player.pause()
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            entries.insert(log_entry(ok: false, title: "NO ACCESS", detail: "allow Photos in Settings > Live Pair"), at: 0)
+            entries.insert(log_entry(ok: false, title: "NO ACCESS", detail: "allow Photos in Settings > Live Photo Maker"), at: 0)
             return
         }
         let chosen_start = start
@@ -299,7 +299,7 @@ struct main_view: View {
             Text(glyph.link)
                 .font(_00013_icon(28))
                 .foregroundStyle(palette.gold)
-            Text("LIVE PAIR")
+            Text("LIVE PHOTO MAKER")
                 .font(_00012_mono_bold(24))
                 .tracking(4)
                 .foregroundStyle(palette.gold)
@@ -407,7 +407,7 @@ struct main_view: View {
         defer { busy = false }
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            entries.insert(log_entry(ok: false, title: "NO ACCESS", detail: "allow Photos in Settings > Live Pair"), at: 0)
+            entries.insert(log_entry(ok: false, title: "NO ACCESS", detail: "allow Photos in Settings > Live Photo Maker"), at: 0)
             return
         }
         let files: [URL]
