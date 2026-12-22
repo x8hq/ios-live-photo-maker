@@ -1,6 +1,6 @@
 # ios-live-photo-maker
 
-iPhone app that makes Live Photos the Lock Screen plays as a moving wallpaper.
+iOS app that turns videos into Live Photos for moving Lock Screen wallpapers.
 
 ## Features
 
@@ -25,13 +25,17 @@ Same pairs from Linux with ffmpeg (libx265). Strips source metadata first.
 
 ## Build
 
-GitHub Actions builds an unsigned `ios-live-photo-maker.ipa` on every push (`build.sh`, no Xcode project). After a successful build on `main`, the older `.ipa` files are deleted.
+GitHub Actions builds an unsigned `ios-live-photo-maker.ipa` on every push (`Kit/build.sh`, no Xcode project). After a successful build on `main`, the older `.ipa` files are deleted.
 
     gh workflow run build.yml -f runner=macos-26
     gh run watch
     gh run download -n ios-live-photo-maker-ipa
 
-Locally on macOS with Xcode: `sh build.sh`, output in `build/`.
+Locally on macOS with Xcode, output in `build/`:
+
+    git clone --recurse-submodules https://github.com/x8hq/ios-live-photo-maker
+    cd ios-live-photo-maker
+    sh Kit/build.sh
 
 ## Install
 
@@ -39,13 +43,14 @@ Sideload with iloader (Import IPA) or SideStore. Free Apple ID: 3 apps, 7 day si
 
 ## Layout
 
-    Sources/            Swift app (main.swift UI, maker.swift Live Photo writer)
+    Sources/app/        app start, icons, video picker
+    Sources/views/      the screen
+    Sources/maker/      Live Photo writer
     tools/              Linux helper (live_photo.py)
+    Kit/                shared theme, fonts, build script and workflow (submodule, x8hq/ios-app-kit)
     Assets.xcassets/    app icon (light, dark, tinted)
-    Fonts/              bundled fonts + OFL.txt
     Info.plist          app manifest
-    build.sh            swiftc + actool -> build/ios-live-photo-maker.ipa
-    .github/workflows/  CI build
+    .github/workflows/  build
 
 ## Credits
 
@@ -54,4 +59,4 @@ Sideload with iloader (Import IPA) or SideStore. Free Apple ID: 3 apps, 7 day si
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Bundled fonts keep their own license (SIL OFL 1.1, see [Fonts/OFL.txt](Fonts/OFL.txt)).
+MIT, see [LICENSE](LICENSE). Bundled fonts keep their own license (SIL OFL 1.1, see [OFL.txt](https://github.com/x8hq/ios-app-kit/blob/main/Fonts/OFL.txt)).
