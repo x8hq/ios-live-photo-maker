@@ -25,9 +25,9 @@ Same pairs from Linux with ffmpeg (libx265). Strips source metadata first.
 
 ## Build
 
-GitHub Actions builds an unsigned `ios-live-photo-maker.ipa` on every push (`Kit/build.sh`, no Xcode project). After a successful build on `main`, the older `.ipa` files are deleted. It uses the newest Xcode on the `xcode-27` runner; the app runs on iOS 16 and later.
+GitHub Actions builds an unsigned `ios-live-photo-maker.ipa` on every push (`Kit/build.sh`, no Xcode project). After a successful build on `main`, the older `.ipa` files are deleted. It uses the newest Xcode on the `macos-26-intel` runner; the app runs on iOS 16 and later.
 
-    gh workflow run build.yml -f runner=macos-26
+    gh workflow run build.yml -f runner=xcode-27
     gh run watch
     gh run download -n ios-live-photo-maker-ipa
 
