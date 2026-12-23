@@ -18,6 +18,6 @@ concurrency:
 jobs:
   build:
     # Same commit as the submodule Kit.
-    uses: x8hq/ios-app-kit/.github/workflows/build.yml@e3c81e4b00a7c2c30fa0bed8f3f00506e262e897
+    uses: x8hq/ios-app-kit/.github/workflows/build.yml@62dd96bab814234510436cc87f7ae67debf52896
     with:
       runner: ${{ inputs.runner || 'macos-26-intel' }}
