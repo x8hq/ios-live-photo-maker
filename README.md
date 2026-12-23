@@ -47,7 +47,7 @@ Sideload with iloader (Import IPA) or SideStore. Free Apple ID: 3 apps, 7 day si
     Sources/views/      the screen
     Sources/maker/      Live Photo writer
     tools/              Linux helper (live_photo.py)
-    Kit/                shared theme, fonts, build script and workflow (submodule, x8hq/ios-app-kit)
+    Kit/                shared theme, UI parts, fonts, build script and workflow (submodule, x8hq/ios-app-kit)
     Assets.xcassets/    app icon (light, dark, tinted)
     Info.plist          app manifest
     .github/workflows/  build

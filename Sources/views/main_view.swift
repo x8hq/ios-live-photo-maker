@@ -30,20 +30,27 @@ struct main_view: View {
     @State private var shape = maker_shape.screen
     @State private var player = AVPlayer()
     @State private var stage = ""
+    @State private var making = false
+    @State private var note: banner?
 
     var body: some View {
-        ZStack {
-            palette.bg.ignoresSafeArea()
+        screen_view {
             VStack(spacing: 16) {
-                _00020_header()
+                _00306_header(glyph.link, "LIVE PHOTO MAKER", "photo + video \u{2192} live photo")
                 _00030_tabs()
+                if let note {
+                    banner_view(note: note) { self.note = nil }
+                }
                 ScrollView {
                     VStack(spacing: 16) {
                         if tab == .make {
                             _00040_make_panel()
                                 .fileImporter(isPresented: $picking_video, allowedContentTypes: [.movie], allowsMultipleSelection: false) { result in
-                                    if case .success(let urls) = result, let url = urls.first {
-                                        Task { await _00050_load_file(url) }
+                                    switch result {
+                                    case .success(let urls):
+                                        if let url = urls.first { Task { await _00050_load_file(url) } }
+                                    case .failure(let error):
+                                        note = banner(ok: false, text: error.localizedDescription)
                                     }
                                 }
                         } else {
@@ -53,7 +60,7 @@ struct main_view: View {
                                     case .success(let urls):
                                         Task { await _00001_import(urls) }
                                     case .failure(let error):
-                                        entries.insert(log_entry(ok: false, title: "PICKER", detail: error.localizedDescription), at: 0)
+                                        note = banner(ok: false, text: error.localizedDescription)
                                     }
                                 }
                             _00022_hint()
@@ -62,38 +69,22 @@ struct main_view: View {
                     }
                     .padding(2)
                 }
+                if busy && !stage.isEmpty { _00307_stage(stage) }
                 _00024_footer()
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 8)
-            .padding(.bottom, 8)
         }
-        .preferredColorScheme(.dark)
         .onChange(of: photo_item) { item in
             guard let item else { return }
+            photo_item = nil
             Task { await _00052_load_photo_item(item) }
         }
     }
 
     func _00030_tabs() -> some View {
         HStack(spacing: 8) {
-            _00031_chip("MAKE", selected: tab == .make) { tab = .make }
-            _00031_chip("IMPORT PAIR", selected: tab == .pair) { tab = .pair }
+            _00301_chip("MAKE", selected: tab == .make) { tab = .make }
+            _00301_chip("IMPORT PAIR", selected: tab == .pair) { tab = .pair }
         }
-    }
-
-    func _00031_chip(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(_00012_mono_bold(12))
-                .tracking(2)
-                .foregroundStyle(selected ? palette.bg : palette.gold)
-                .frame(maxWidth: .infinity)
-                .frame(height: 36)
-                .background(selected ? palette.gold : palette.card)
-                .overlay(Rectangle().stroke(selected ? palette.gold : palette.line, lineWidth: 2))
-        }
-        .buttonStyle(.plain)
         .disabled(busy)
     }
 
@@ -101,27 +92,27 @@ struct main_view: View {
         VStack(spacing: 16) {
             HStack(spacing: 8) {
                 PhotosPicker(selection: $photo_item, matching: .videos) {
-                    _00041_outline_label(glyph.photos, "FROM PHOTOS")
+                    _00302_outline(glyph.photos, "FROM PHOTOS")
                 }
-                .buttonStyle(.plain)
-                .disabled(busy)
+                .buttonStyle(flat_button_style())
                 Button { picking_video = true } label: {
-                    _00041_outline_label(glyph.folder, "FROM FILES")
+                    _00302_outline(glyph.folder, "FROM FILES")
                 }
-                .buttonStyle(.plain)
-                .disabled(busy)
+                .buttonStyle(flat_button_style())
             }
+            .disabled(busy)
             if video_url != nil {
                 VideoPlayer(player: player)
                     .frame(height: 360)
                     .background(palette.card)
                     .overlay(Rectangle().stroke(palette.line, lineWidth: 2))
+                    .accessibilityLabel("Video preview")
                 _00042_start_slider()
                 VStack(alignment: .leading, spacing: 8) {
-                    _00043_label("LENGTH")
+                    _00300_label("LENGTH")
                     HStack(spacing: 8) {
                         ForEach([1.5, 2.0, 3.0], id: \.self) { value in
-                            _00031_chip(value == 1.5 ? "1.5S" : "\(Int(value))S", selected: length == value) {
+                            _00301_chip(value == 1.5 ? "1.5S" : "\(Int(value))S", selected: length == value) {
                                 length = value
                                 _00044_clamp_start()
                             }
@@ -129,67 +120,31 @@ struct main_view: View {
                         }
                     }
                 }
+                .disabled(busy)
                 VStack(alignment: .leading, spacing: 8) {
-                    _00043_label("SHAPE")
+                    _00300_label("SHAPE")
                     HStack(spacing: 8) {
-                        _00031_chip("SCREEN", selected: shape == .screen) { shape = .screen }
-                        _00031_chip("9:16", selected: shape == .nine_sixteen) { shape = .nine_sixteen }
-                        _00031_chip("KEEP", selected: shape == .keep) { shape = .keep }
+                        _00301_chip("SCREEN", selected: shape == .screen) { shape = .screen }
+                        _00301_chip("9:16", selected: shape == .nine_sixteen) { shape = .nine_sixteen }
+                        _00301_chip("KEEP", selected: shape == .keep) { shape = .keep }
                     }
                 }
-                if busy && !stage.isEmpty {
-                    Text(stage)
-                        .font(_00011_mono(12))
-                        .foregroundStyle(palette.muted)
-                        .frame(maxWidth: .infinity)
-                }
+                .disabled(busy)
                 Button { Task { await _00060_make() } } label: {
-                    HStack(spacing: 12) {
-                        if busy {
-                            spinner_view()
-                        } else {
-                            Text(glyph.bolt).font(_00013_icon(16))
-                        }
-                        Text(busy ? "MAKING" : "MAKE LIVE PHOTO")
-                            .font(_00012_mono_bold(16))
-                            .tracking(2)
-                    }
-                    .foregroundStyle(palette.bg)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(busy ? palette.gold_dim : palette.gold)
+                    _00303_primary(glyph.bolt, making ? "MAKING" : "MAKE LIVE PHOTO", busy: making)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(flat_button_style(busy: making))
                 .disabled(busy)
             } else {
-                Text("pick a video. the lock screen plays 3s at most, calm motion works best.")
-                    .font(_00011_mono(12))
-                    .foregroundStyle(palette.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .background(palette.card)
-                    .overlay(Rectangle().stroke(palette.line, lineWidth: 2))
+                _00304_hint("pick a video. the lock screen plays 3s at most, calm motion works best.")
             }
         }
-    }
-
-    func _00041_outline_label(_ icon: String, _ label: String) -> some View {
-        HStack(spacing: 8) {
-            Text(icon).font(_00013_icon(14))
-            Text(label).font(_00012_mono_bold(12)).tracking(1)
-        }
-        .foregroundStyle(palette.gold)
-        .frame(maxWidth: .infinity)
-        .frame(height: 48)
-        .background(palette.card)
-        .overlay(Rectangle().stroke(palette.gold, lineWidth: 2))
     }
 
     func _00042_start_slider() -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                _00043_label("START")
-                Spacer()
+                _00300_label("START")
                 Text(String(format: "%.2fs \u{2192} %.2fs", start, min(video_seconds, start + length)))
                     .font(_00011_mono(12))
                     .foregroundStyle(palette.text)
@@ -198,15 +153,10 @@ struct main_view: View {
                 if !editing { _00045_preview_seek() }
             })
             .tint(palette.gold)
+            .accessibilityLabel("Start")
+            .accessibilityValue(String(format: "%.2f seconds", start))
             .disabled(busy || video_seconds <= length)
         }
-    }
-
-    func _00043_label(_ text: String) -> some View {
-        Text(text)
-            .font(_00012_mono_bold(11))
-            .tracking(2)
-            .foregroundStyle(palette.muted)
     }
 
     func _00044_clamp_start() {
@@ -220,23 +170,30 @@ struct main_view: View {
 
     @MainActor
     func _00050_load_file(_ url: URL) async {
+        _00053_begin("loading video")
+        defer { busy = false; stage = "" }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let ext = url.pathExtension.isEmpty ? "mov" : url.pathExtension
         let dst = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + ext)
         do {
-            try FileManager.default.copyItem(at: url, to: dst)
+            // Off the main thread: a big video would freeze the screen.
+            try await Task.detached { try FileManager.default.copyItem(at: url, to: dst) }.value
             await _00051_use_video(dst)
         } catch {
-            entries.insert(log_entry(ok: false, title: "READ FAILED", detail: error.localizedDescription), at: 0)
+            note = banner(ok: false, text: "could not read the video: \(error.localizedDescription)")
         }
     }
 
     @MainActor
     func _00051_use_video(_ url: URL) async {
         let seconds = (try? await AVURLAsset(url: url).load(.duration).seconds) ?? 0
+        guard seconds > 0 else {
+            note = banner(ok: false, text: "could not read the video length")
+            return
+        }
         guard seconds > 1.5 else {
-            entries.insert(log_entry(ok: false, title: "VIDEO", detail: "could not read the video length"), at: 0)
+            note = banner(ok: false, text: String(format: "the video is %.2fs long, it has to be longer than 1.5s", seconds))
             return
         }
         video_url = url
@@ -249,27 +206,36 @@ struct main_view: View {
 
     @MainActor
     func _00052_load_photo_item(_ item: PhotosPickerItem) async {
+        _00053_begin("loading video")
+        defer { busy = false; stage = "" }
         do {
             if let movie = try await item.loadTransferable(type: picked_movie.self) {
                 await _00051_use_video(movie.url)
             } else {
-                entries.insert(log_entry(ok: false, title: "PHOTOS", detail: "that item is not a video"), at: 0)
+                note = banner(ok: false, text: "that item is not a video")
             }
         } catch {
-            entries.insert(log_entry(ok: false, title: "PHOTOS", detail: error.localizedDescription), at: 0)
+            note = banner(ok: false, text: "could not read the video: \(error.localizedDescription)")
         }
+    }
+
+    @MainActor
+    func _00053_begin(_ text: String) {
+        busy = true
+        stage = text
+        note = nil
     }
 
     @MainActor
     func _00060_make() async {
         guard let url = video_url else { return }
-        busy = true
-        stage = "asking for Photos access"
-        defer { busy = false; stage = "" }
+        _00053_begin("asking for Photos access")
+        making = true
+        defer { busy = false; making = false; stage = "" }
         player.pause()
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            entries.insert(log_entry(ok: false, title: "NO ACCESS", detail: "allow Photos in Settings > Live Photo Maker"), at: 0)
+            note = banner(ok: false, text: "no access: allow Photos in Settings > Live Photo Maker")
             return
         }
         let chosen_start = start
@@ -287,57 +253,29 @@ struct main_view: View {
             try await _00004_save(still: result.still, movie: result.movie)
             let detail = String(format: "%.2fs, %ldx%ld, saved to Photos", result.seconds, Int(result.size.width), Int(result.size.height))
             entries.insert(log_entry(ok: true, title: "LIVE PHOTO", detail: detail), at: 0)
+            note = banner(ok: true, text: "live photo saved to Photos")
         } catch {
             let ns = error as NSError
             let detail = error is maker_error ? error.localizedDescription : "\(ns.domain) \(ns.code): \(ns.localizedDescription)"
             entries.insert(log_entry(ok: false, title: "MAKE FAILED", detail: detail), at: 0)
+            note = banner(ok: false, text: detail)
         }
-    }
-
-    func _00020_header() -> some View {
-        VStack(spacing: 8) {
-            Text(glyph.link)
-                .font(_00013_icon(28))
-                .foregroundStyle(palette.gold)
-            Text("LIVE PHOTO MAKER")
-                .font(_00012_mono_bold(24))
-                .tracking(4)
-                .foregroundStyle(palette.gold)
-            Text("photo + video \u{2192} live photo")
-                .font(_00011_mono(12))
-                .foregroundStyle(palette.muted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
     }
 
     func _00021_pick_button() -> some View {
         Button { picking = true } label: {
-            HStack(spacing: 12) {
-                if busy {
-                    spinner_view()
-                } else {
-                    Text(glyph.folder).font(_00013_icon(16))
-                }
-                Text(busy ? "SAVING" : "PICK FILES")
-                    .font(_00012_mono_bold(16))
-                    .tracking(2)
-            }
-            .foregroundStyle(palette.bg)
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(busy ? palette.gold_dim : palette.gold)
+            _00303_primary(glyph.folder, busy ? "SAVING" : "PICK FILES", busy: busy)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(flat_button_style(busy: busy))
         .disabled(busy)
     }
 
     func _00022_hint() -> some View {
         HStack(spacing: 12) {
             HStack(spacing: 8) {
-                Text(glyph.image).font(_00013_icon(14))
-                Text("+").font(_00012_mono_bold(14))
-                Text(glyph.film).font(_00013_icon(14))
+                _00309_icon(glyph.image, 14)
+                Text("+").font(_00012_mono_bold(14)).accessibilityHidden(true)
+                _00309_icon(glyph.film, 14)
             }
             .foregroundStyle(palette.gold)
             Text("pick the photo and video of each pair, same name. many pairs at once is fine.")
@@ -346,8 +284,7 @@ struct main_view: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(16)
-        .background(palette.card)
-        .overlay(Rectangle().stroke(palette.line, lineWidth: 2))
+        ._00308_card()
     }
 
     func _00023_results() -> some View {
@@ -359,25 +296,13 @@ struct main_view: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 32)
             }
+            if !entries.isEmpty { _00300_label("RESULTS") }
             ForEach(entries) { entry in
-                HStack(alignment: .top, spacing: 12) {
-                    Text(entry.ok ? glyph.check : glyph.xmark)
-                        .font(_00013_icon(14))
-                        .foregroundStyle(entry.ok ? palette.gold : palette.red)
-                        .frame(width: 16)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.title)
-                            .font(_00012_mono_bold(13))
-                            .foregroundStyle(palette.text)
-                        Text(entry.detail)
-                            .font(_00011_mono(11))
-                            .foregroundStyle(palette.muted)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(12)
-                .background(palette.card)
-                .overlay(Rectangle().stroke(entry.ok ? palette.line : palette.red, lineWidth: 2))
+                row_view(icon: entry.ok ? glyph.check : glyph.warn, color: entry.ok ? palette.gold : palette.red,
+                         title: entry.title, detail: entry.detail, one_line: false)
+                    ._00308_card(entry.ok ? palette.line : palette.red)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(entry.ok ? "" : "Error: ")\(entry.title), \(entry.detail)")
             }
         }
     }
@@ -387,50 +312,58 @@ struct main_view: View {
         let failed = entries.count - saved
         return HStack(spacing: 16) {
             HStack(spacing: 6) {
-                Text(glyph.check).font(_00013_icon(12))
-                Text("\(saved)").font(_00011_mono(12))
+                _00309_icon(glyph.check, 12)
+                Text("\(saved)").font(_00011_mono(12)).accessibilityLabel("\(saved) saved")
             }
             .foregroundStyle(palette.gold)
             HStack(spacing: 6) {
-                Text(glyph.xmark).font(_00013_icon(12))
-                Text("\(failed)").font(_00011_mono(12))
+                _00309_icon(glyph.warn, 12)
+                Text("\(failed)").font(_00011_mono(12)).accessibilityLabel("\(failed) failed")
             }
             .foregroundStyle(failed > 0 ? palette.red : palette.muted)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 24)
+        .frame(minHeight: 24)
     }
 
     @MainActor
     func _00001_import(_ urls: [URL]) async {
-        busy = true
-        defer { busy = false }
+        _00053_begin("reading files")
+        defer { busy = false; stage = "" }
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            entries.insert(log_entry(ok: false, title: "NO ACCESS", detail: "allow Photos in Settings > Live Photo Maker"), at: 0)
+            note = banner(ok: false, text: "no access: allow Photos in Settings > Live Photo Maker")
             return
         }
         let files: [URL]
         do {
             files = try _00002_copy_in(urls)
         } catch {
-            entries.insert(log_entry(ok: false, title: "READ FAILED", detail: error.localizedDescription), at: 0)
+            note = banner(ok: false, text: "could not read the files: \(error.localizedDescription)")
             return
         }
         let pairs = _00003_pair(files)
         if pairs.isEmpty {
-            entries.insert(log_entry(ok: false, title: "NO PAIR", detail: "need a .heic/.jpg and a .mov with the same name"), at: 0)
+            note = banner(ok: false, text: "no pair: need a .heic/.jpg and a .mov with the same name")
             return
         }
-        for pair in pairs {
+        var done = 0
+        for (i, pair) in pairs.enumerated() {
+            stage = "saving \(i + 1)/\(pairs.count)"
             let name = pair.still.deletingPathExtension().lastPathComponent
             do {
                 try await _00004_save(still: pair.still, movie: pair.movie)
                 entries.insert(log_entry(ok: true, title: name, detail: "saved as live photo"), at: 0)
+                done += 1
             } catch {
                 let ns = error as NSError
                 entries.insert(log_entry(ok: false, title: name, detail: "\(ns.domain) \(ns.code): \(ns.localizedDescription)"), at: 0)
             }
+        }
+        if done == pairs.count {
+            note = banner(ok: true, text: "\(done) live photo\(done == 1 ? "" : "s") saved to Photos")
+        } else {
+            note = banner(ok: false, text: "\(done) of \(pairs.count) live photo\(pairs.count == 1 ? "" : "s") saved, see the results below")
         }
     }
 
